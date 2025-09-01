@@ -1,0 +1,48 @@
+version: "3.9"
+
+# docker-compose.yml
+# version は省略可（書いても警告が出るだけ）
+services:
+  db:
+    image: mariadb:11
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD: example
+      MARIADB_DATABASE: ctoc
+      TZ: Asia/Tokyo
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  listing:
+    build: ./listing
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASS: example
+      DB_NAME: ctoc
+      PORT: 3000
+      TZ: Asia/Tokyo
+    ports:
+      - "3010:3000"              # ホスト3010 → コンテナ3000
+    volumes:
+      - ./listing/uploads:/app/uploads  # 画像永続化
+    depends_on:                      # ★ マッピング形式にする
+      db:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    environment:
+      REACT_APP_API_BASE: http://localhost:3010
+      PORT: 3100
+    ports:
+      - "3100:3100"
+    depends_on:                      # ★ こちらもマッピング形式
+      listing:
+        condition: service_started
+
+volumes:
+  db_data:
+
